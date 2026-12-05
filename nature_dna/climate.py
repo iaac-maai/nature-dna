@@ -152,7 +152,7 @@ def respond(tips, state, centre=None, params=None):
         if n[2] < 0:
             n = -n
         normals.append(_clamp_tilt(n, p["max_tilt"]))
-    closed = w["rain"] + 0.9 * w["shade"]             # 1 = fully grown, 0 = fully open
+    closed = w["rain"] + w["shade"]             # 1 = fully grown, 0 = fully open
     scale = p["min_scale"] + (1 - p["min_scale"]) * min(1.0, closed)
     mode = max(w, key=w.get).upper()
     return {"centres": tips, "normals": np.array(normals),
