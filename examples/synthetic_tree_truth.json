@@ -1,0 +1,8 @@
+{
+  "angle_deg": 45.0,
+  "length_ratio": 0.55,
+  "radius_ratio": 0.6,
+  "laterals": 3,
+  "generations": 3,
+  "divergence_deg": 137.5
+}

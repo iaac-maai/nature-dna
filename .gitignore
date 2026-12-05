@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+results/
+*.3dmbak
+*.ghbak
+.DS_Store
+data/
