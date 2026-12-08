@@ -152,7 +152,7 @@ def respond(tips, state, centre=None, params=None):
         if n[2] < 0:
             n = -n
         normals.append(_clamp_tilt(n, p["max_tilt"]))
-    closed = w["rain"] + w["shade"]             # 1 = fully grown, 0 = fully open
+    closed = w["rain"] + w["shade"]                   # 1 = fully grown, 0 = fully open
     scale = p["min_scale"] + (1 - p["min_scale"]) * min(1.0, closed)
     mode = max(w, key=w.get).upper()
     return {"centres": tips, "normals": np.array(normals),
@@ -310,3 +310,38 @@ def pavilion(dna, n_columns=3, spacing=6.0, height=3.5, generations=3, seed=0, *
         cols.append(g)
     merged = {"segments": sum((c["segments"] for c in cols), []), "tips": sum((c["tips"] for c in cols), [])}
     return merged
+
+
+def petals(panels, n=6, max_fold=75.0, min_scale=None, panel_size=None, width=1.35):
+    """Pine-cone petal geometry for every panel.
+
+    Each panel becomes `n` petals radiating from its centre (like the scales of a cone).
+    The panel's 'size' in the climate rules is read as how far the petals are OPEN:
+      fully open  -> petals lie flat in the panel plane and overlap (big footprint)
+      closed      -> petals fold up towards the panel normal by up to `max_fold` degrees
+                     (small footprint, air and sky pass between them)
+    The panel normal still sets the tilt (towards the sun, into the rain).
+    Returns a list of petal outlines: one (k, 3) array of points per petal.
+    """
+    p = dict(DEFAULTS)
+    min_scale = p["min_scale"] if min_scale is None else min_scale
+    size = float(np.max(panels["radii"])) if panel_size is None else panel_size
+    out = []
+    for c, nrm, r in zip(panels["centres"], panels["normals"], panels["radii"]):
+        nrm = nrm / np.linalg.norm(nrm)
+        u = np.cross(nrm, [0, 0, 1.0]) if abs(nrm[2]) < 0.99 else np.cross(nrm, [1.0, 0, 0])
+        u /= np.linalg.norm(u)
+        v = np.cross(nrm, u)
+        openness = np.clip((r / size - min_scale) / (1 - min_scale + 1e-9), 0, 1)
+        fold = np.radians((1 - openness) * max_fold)
+        L = size                                        # petal length = full panel radius
+        w = 2 * L * np.sin(np.pi / n) * width            # wide enough to overlap when open
+        prof = np.array([[0, 0], [0.25, 0.32], [0.65, 0.5], [0.92, 0.25], [1.0, 0],
+                         [0.92, -0.25], [0.65, -0.5], [0.25, -0.32]])
+        for k in range(n):
+            a = 2 * np.pi * k / n
+            e = np.cos(a) * u + np.sin(a) * v
+            s = np.cross(nrm, e)
+            e2 = np.cos(fold) * e + np.sin(fold) * nrm   # petal lifts towards the normal
+            out.append(np.array([c + x * L * e2 + y * w * s for x, y in prof]))
+    return out
