@@ -1,5 +1,6 @@
 #! python3
-# r: numpy, scipy
+# r "pip: numpy"
+# r "pip: scipy"
 """
 Nature DNA | Climate   (Rhino 8 / Grasshopper  ->  Script component, Python 3)
 
@@ -22,7 +23,8 @@ INPUTS                       type hint
   evaluate      bool       compute shade / rain-cover numbers (slower)
 
 OUTPUTS
-  panels        hexagon meshes, one per mount
+  panels        hexagon meshes, one per mount (simple discs)
+  petals        pine-cone petal meshes: 6 petals per mount that open flat (big) or fold up (small)
   normals       panel normals (to drive real actuators / animation)
   mode          SHADE / RAIN / ADMIT / OPEN
   state         readable climate + weights
@@ -51,10 +53,12 @@ for cand in [REPO_PATH, os.path.join(_here or "", ".."), _here or ""]:
 
 import numpy as np  # noqa: E402
 from nature_dna import climate  # noqa: E402
+import importlib  # noqa: E402
+importlib.reload(climate)  # picks up edits to climate.py without restarting Rhino
 
 _cache = globals().setdefault("_nature_dna_epw", {})
 
-panels = normals = mode = state = shade = rain_cover = sky_view = fitness = static_fitness = ground = None
+panels = petals = normals = mode = state = shade = rain_cover = sky_view = fitness = static_fitness = ground = None
 
 if mounts:  # noqa: F821
     P = np.array([[p.X, p.Y, p.Z] for p in mounts])  # noqa: F821
@@ -97,6 +101,15 @@ if mounts:  # noqa: F821
             m.Faces.AddFace(0, 1 + k, 1 + (k + 1) % 6)
         m.Normals.ComputeNormals()
         panels.append(m)
+    petals = []
+    for outline in climate.petals(pan, panel_size=params.get("panel_size", climate.DEFAULTS["panel_size"])):
+        m = rg.Mesh()
+        for q in outline:
+            m.Vertices.Add(float(q[0]), float(q[1]), float(q[2]))
+        for k in range(1, len(outline) - 1):
+            m.Faces.AddFace(0, k, k + 1)
+        m.Normals.ComputeNormals()
+        petals.append(m)
     normals = [rg.Vector3d(*map(float, n)) for n in pan["normals"]]
     mode = pan["mode"]
     w = pan["weights"]
